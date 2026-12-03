@@ -3,7 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Générateur de carte d’enquête (WGS 84)</title>
+<title>Générateur de carte d’enquête (WGS 84) – carte GPS depuis Excel ou CSV</title>
+<meta name="description" content="Générateur gratuit de carte d’enquête : importez un fichier Excel ou CSV de coordonnées GPS (degrés, DMS, UTM) et téléchargez une carte PNG avec légende, échelle et flèche du nord.">
+<meta name="author" content="BOKOUMBO Tibetobe Ambroise">
+<link rel="canonical" href="https://ambroisebok-glitch.github.io/Carte/">
+<meta property="og:title" content="Générateur de carte d’enquête">
+<meta property="og:description" content="Importez vos points GPS (Excel/CSV) et exportez une carte prête pour votre rapport ou votre mémoire.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ambroisebok-glitch.github.io/Carte/">
+<meta property="og:locale" content="fr_FR">
+<!-- Search Console : collez ici la balise google-site-verification fournie par Google -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Générateur de carte d’enquête","url":"https://ambroisebok-glitch.github.io/Carte/","applicationCategory":"UtilitiesApplication","operatingSystem":"Tout navigateur web","inLanguage":"fr","author":{"@type":"Person","name":"BOKOUMBO Tibetobe Ambroise"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"description":"Application web gratuite qui transforme un fichier Excel ou CSV de coordonnées GPS en carte d’enquête exportable en PNG."}</script>
 <style>
 :root{--bg:#f6f5f1;--fg:#1d1d1b;--card:#fff;--bd:#d4d1c8;--ac:#1f6f5c;--mut:#6b6a66;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ecebe6;--card:#232321;--bd:#3b3b38;--ac:#4fb89d;--mut:#a3a29c}}
@@ -39,6 +49,12 @@ button.alt{background:transparent;color:var(--ac)}
 .cv{padding:14px 16px}
 canvas{width:100%;height:auto;display:block;border:1px solid var(--bd);border-radius:8px;background:#fff;cursor:grab;touch-action:pan-y}
 .hint{font-size:12px;color:var(--mut)}
+.about{max-width:70ch;margin:32px 0 0;color:var(--mut)}
+.about h2{font-size:17px;color:var(--fg);margin:0 0 8px}
+.about h3{font-size:15px;color:var(--fg);margin:16px 0 4px}
+.about p{margin:0 0 8px}
+.about .by{margin-top:16px;padding-top:12px;border-top:1px solid var(--bd)}
+.about .by strong{color:var(--fg)}
 </style>
 </head>
 <body>
@@ -96,6 +112,14 @@ canvas{width:100%;height:auto;display:block;border:1px solid var(--bd);border-ra
 <canvas id="cv" width="1400" height="990"></canvas>
 </div>
 </div>
+<section class="about">
+<h2>À quoi sert ce générateur de carte d’enquête ?</h2>
+<p>Cet outil gratuit transforme un tableau de coordonnées GPS (Excel ou CSV) en carte prête à insérer dans un rapport, un mémoire ou une présentation. Il accepte les degrés décimaux, les degrés-minutes-secondes (DMS) et les coordonnées UTM, dans le système WGS 84.</p>
+<h3>Comment faire une carte en quelques étapes</h3>
+<p>Importez votre fichier, vérifiez les colonnes de longitude et de latitude, choisissez un fond de carte (Togo, Bénin, Ghana, Burkina Faso, Côte d’Ivoire, Niger, Nigeria, Mali, Sénégal ou Cameroun), colorez les points selon une variable, puis téléchargez la carte en PNG, en A4 paysage ou portrait, jusqu’à 300 dpi.</p>
+<p>Vos données restent dans votre navigateur : aucun fichier n’est envoyé à un serveur.</p>
+<p class="by">Outil conçu et développé par <strong>BOKOUMBO Tibetobe Ambroise</strong>.</p>
+</section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
