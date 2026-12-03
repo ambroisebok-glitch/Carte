@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Générateur de carte d’enquête (WGS 84)</title>
+<style>
+:root{--bg:#f6f5f1;--fg:#1d1d1b;--card:#fff;--bd:#d4d1c8;--ac:#1f6f5c;--mut:#6b6a66;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ecebe6;--card:#232321;--bd:#3b3b38;--ac:#4fb89d;--mut:#a3a29c}}
+:root[data-theme="dark"]{--bg:#171716;--fg:#ecebe6;--card:#232321;--bd:#3b3b38;--ac:#4fb89d;--mut:#a3a29c}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px}
+p.sub{margin:0 0 18px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+label:first-child{margin-top:0}
+input[type=text],select{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+input[type=file]{width:100%;font:inherit;color:var(--fg)}
+input[type=color]{width:44px;height:32px;border:1px solid var(--bd);border-radius:6px;background:none;padding:2px}
+.row{display:flex;gap:10px;align-items:center}
+button{font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;border:1px solid var(--ac);background:var(--ac);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--ac)}
+.msg{font-size:13px;margin-top:10px;color:var(--mut)}
+.msg b{color:var(--fg)}
+.cv{overflow-x:auto}
+canvas{width:100%;height:auto;display:block;border:1px solid var(--bd);border-radius:8px;background:#fff}
+.hint{font-size:12px;color:var(--mut);margin-top:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Générateur de carte d’enquête</h1>
+<p class="sub">Importez un fichier Excel ou CSV : seules les colonnes de coordonnées sont utilisées, tout le reste est ignoré. Système de coordonnées : WGS 84 (EPSG:4326).</p>
+<div class="grid">
+<div class="card">
+<label for="f">1. Fichier de données (.xlsx, .xls, .csv)</label>
+<input type="file" id="f" accept=".xlsx,.xls,.csv,.txt">
+<div class="row" style="margin-top:8px"><button class="alt" id="demo" type="button">Données d’exemple</button></div>
+<label for="lon">Colonne longitude</label><select id="lon"></select>
+<label for="lat">Colonne latitude</label><select id="lat"></select>
+<div class="msg" id="st">Aucun fichier importé.</div>
+
+<label for="ti">2. Titre de la carte</label>
+<input type="text" id="ti" value="Répartition géographique des producteurs enquêtés">
+<label for="au">Réalisateur</label>
+<input type="text" id="au" placeholder="Nom du réalisateur">
+<label for="so">Source</label>
+<input type="text" id="so" value="Données d’enquête, 2026">
+<label for="lg">Légende des points</label>
+<input type="text" id="lg" value="Producteurs enquêtés">
+<div class="row" style="margin-top:12px"><label style="margin:0">Couleur des points</label><input type="color" id="co" value="#f4a3b5"></div>
+
+<label for="gj">3. Fond de carte (optionnel, .geojson)</label>
+<input type="file" id="gj" accept=".geojson,.json">
+<div class="hint">Limites administratives du pays (régions, etc.). Le nom de chaque entité est affiché automatiquement.</div>
+<div class="row" style="margin-top:16px"><button id="dl" type="button">Télécharger la carte (PNG)</button></div>
+<div class="msg" id="dm"></div>
+</div>
+<div class="card cv"><canvas id="cv" width="1400" height="900"></canvas></div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let rows=[],bnd=null;
+
+function fillSelects(){
+  const cols=rows.length?Object.keys(rows[0]):[];
+  const latRe=/(^|[^a-z])lat/i, lonRe=/(^|[^a-z])(lon|lng)|^x$/i;
+  [['lon',lonRe],['lat',latRe]].forEach(([id,re])=>{
+    const s=$(id); s.innerHTML='';
+    cols.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;s.appendChild(o)});
+    const m=cols.find(c=>re.test(c)); if(m) s.value=m;
+  });
+}
+function num(v){
+  if(typeof v==='number') return v;
+  const n=parseFloat(String(v).trim().replace(/\s/g,'').replace(',','.'));
+  return n;
+}
+function getPts(){
+  const a=$('lon').value,b=$('lat').value; if(!rows.length||!a||!b) return [];
+  const out=[];
+  rows.forEach(r=>{
+    const x=num(r[a]),y=num(r[b]);
+    if(isFinite(x)&&isFinite(y)&&Math.abs(x)<=180&&Math.abs(y)<=90&&!(x===0&&y===0)) out.push({x,y});
+  });
+  return out;
+}
+function status(){
+  const p=getPts();
+  const st=$('st'); st.textContent='';
+  if(!rows.length){st.textContent='Aucun fichier importé.';return}
+  const bt=document.createElement('b'); bt.textContent=p.length+' point(s) valide(s)';
+  st.append(bt,' sur '+rows.length+' ligne(s) ; '+(rows.length-p.length)+' ignorée(s) (coordonnées absentes ou invalides).');
+}
+function load(buf){
+  try{
+    const wb=XLSX.read(buf,{type:'array'});
+    rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+    fillSelects(); status(); draw();
+  }catch(e){$('st').textContent='Lecture impossible : fichier non reconnu.'}
+}
+$('f').onchange=e=>{const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>load(r.result); r.readAsArrayBuffer(f)};
+$('demo').onclick=()=>{
+  const d=[]; for(let i=0;i<70;i++){d.push({id:i+1,producteur:'P'+(i+1),age:20+(i*7)%40,longitude:+(0.6+Math.random()*1.0).toFixed(5),latitude:+(6.3+Math.random()*4.2).toFixed(5)})}
+  rows=d; fillSelects(); status(); draw();
+};
+$('gj').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return; const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const j=JSON.parse(r.result), feats=j.features||(j.type==='Feature'?[j]:[]);
+      const polys=[],labels=[];
+      feats.forEach(ft=>{
+        const g=ft.geometry; if(!g)return;
+        const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+        ps.forEach(p=>polys.push(p));
+        const props=ft.properties||{};
+        const k=Object.keys(props).find(k=>/^(name|nom|region|admin|adm\d?_?(fr|en|name)?|shapename)$/i.test(k))||Object.keys(props).find(k=>typeof props[k]==='string');
+        if(k&&ps.length){
+          let best=ps[0][0]; ps.forEach(p=>{if(p[0].length>best.length)best=p[0]});
+          let sx=0,sy=0; best.forEach(c=>{sx+=c[0];sy+=c[1]});
+          labels.push({t:String(props[k]).toUpperCase(),x:sx/best.length,y:sy/best.length});
+        }
+      });
+      bnd=polys.length?{polys,labels}:null; draw();
+    }catch(err){bnd=null;draw()}
+  };
+  r.readAsText(f);
+};
+['lon','lat','ti','au','so','lg','co'].forEach(id=>$(id).addEventListener('input',()=>{status();draw()}));
+
+function wrap(g,t,w){const out=[];let l='';t.split(' ').forEach(wd=>{const n=l?l+' '+wd:wd;if(g.measureText(n).width>w&&l){out.push(l);l=wd}else l=n});if(l)out.push(l);return out}
+
+function draw(){
+  const c=$('cv'),g=c.getContext('2d'),W=1400,H=900;
+  g.clearRect(0,0,W,H); g.fillStyle='#fff'; g.fillRect(0,0,W,H);
+  g.strokeStyle='#000'; g.lineWidth=2; g.strokeRect(10,10,W-20,H-20);
+  const pts=getPts(), all=pts.map(p=>[p.x,p.y]);
+  if(bnd) bnd.polys.forEach(p=>p.forEach(r=>r.forEach(q=>all.push(q))));
+  g.textAlign='left'; g.fillStyle='#000';
+  if(!all.length){g.font='24px Times New Roman,serif';g.textAlign='center';g.fillText('Importez un fichier pour générer la carte',W/2,H/2);return}
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  all.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
+  const k=Math.cos((y0+y1)/2*Math.PI/180);
+  const box={x:60,y:60,w:620,h:740};
+  const dx=Math.max((x1-x0)*k,1e-3), dy=Math.max(y1-y0,1e-3);
+  const s=Math.min(box.w/dx,box.h/dy)*0.94;
+  const ox=box.x+(box.w-dx*s)/2, oy=box.y+(box.h-dy*s)/2;
+  const P=(x,y)=>[ox+(x-x0)*k*s, oy+(y1-y)*s];
+
+  if(bnd){
+    g.fillStyle='#cfcfcf'; g.strokeStyle='#333'; g.lineWidth=1.2;
+    bnd.polys.forEach(p=>{g.beginPath();p.forEach(r=>{r.forEach((q,i)=>{const [a,b]=P(q[0],q[1]);i?g.lineTo(a,b):g.moveTo(a,b)});g.closePath()});g.fill('evenodd');g.stroke()});
+    g.fillStyle='#222'; g.font='bold 14px Times New Roman,serif'; g.textAlign='center';
+    bnd.labels.forEach(l=>{const [a,b]=P(l.x,l.y);g.fillText(l.t,a,b)});
+  }
+  const col=$('co').value;
+  g.fillStyle=col; g.strokeStyle='#7a2a3a'; g.lineWidth=1;
+  pts.forEach(p=>{const [a,b]=P(p.x,p.y);g.beginPath();g.arc(a,b,4.5,0,7);g.fill();g.stroke()});
+
+  // Flèche du nord
+  g.fillStyle='#000'; g.strokeStyle='#000'; g.lineWidth=2;
+  g.beginPath();g.moveTo(75,28);g.lineTo(105,100);g.lineTo(75,85);g.closePath();g.stroke();
+  g.beginPath();g.moveTo(75,28);g.lineTo(45,100);g.lineTo(75,85);g.closePath();g.fill();
+  g.textAlign='center'; g.font='bold 16px Times New Roman,serif'; g.fillText('N',75,122);
+
+  // Échelle (km)
+  const pxKm=s/111.32, nice=[1,2,5,10,20,25,50,75,100,150,200,250,500,1000];
+  let L=nice[0]; nice.forEach(n=>{if(n*pxKm<=200)L=n});
+  const bw=L*pxKm, bx=30, by=H-52;
+  g.fillStyle='#000'; g.fillRect(bx,by,bw/2,10); g.fillStyle='#fff'; g.fillRect(bx+bw/2,by,bw/2,10);
+  g.strokeStyle='#000'; g.lineWidth=1.5; g.strokeRect(bx,by,bw,10);
+  g.fillStyle='#000'; g.font='16px Times New Roman,serif'; g.textAlign='center';
+  g.fillText('0',bx,by-6); g.fillText(String(L/2),bx+bw/2,by-6); g.fillText(L+' km',bx+bw,by-6);
+
+  // Titre
+  g.strokeStyle='#000'; g.lineWidth=2; g.strokeRect(740,50,620,110);
+  g.fillStyle='#000'; g.font='26px Times New Roman,serif'; g.textAlign='center';
+  const tl=wrap(g,$('ti').value||'Titre de la carte',580).slice(0,3);
+  tl.forEach((t,i)=>g.fillText(t,1050,105-(tl.length-1)*17+i*34));
+
+  // Légende
+  g.font='bold 18px Times New Roman,serif'; g.fillText('Légendes',1050,300);
+  g.textAlign='left'; g.font='18px Times New Roman,serif';
+  g.fillStyle=col; g.strokeStyle='#7a2a3a'; g.lineWidth=1; g.beginPath();g.arc(930,334,5,0,7);g.fill();g.stroke();
+  g.fillStyle='#000'; g.fillText($('lg').value||'Points',955,340);
+  if(bnd){g.fillStyle='#cfcfcf';g.strokeStyle='#333';g.fillRect(920,358,36,16);g.strokeRect(920,358,36,16);g.fillStyle='#000';g.fillText('Limites administratives',965,372)}
+
+  // Cartouche
+  g.strokeStyle='#000'; g.lineWidth=2; g.strokeRect(740,630,620,190);
+  g.fillStyle='#000'; g.font='22px Segoe UI,Arial,sans-serif'; g.textAlign='left';
+  g.fillText('Réalisateur : '+($('au').value||''),756,680);
+  g.fillText('Source : '+($('so').value||''),756,725);
+  g.fillText('Système de coordonnées : WGS 84 (EPSG:4326)',756,770);
+}
+
+$('dl').onclick=async()=>{
+  const m=$('dm'); m.textContent='';
+  draw();
+  const blob=await new Promise(r=>$('cv').toBlob(r,'image/png'));
+  const u=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=u; a.download='carte_enquete.png'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),2000);
+  m.textContent='Carte téléchargée.';
+};
+draw();
+</script>
+</body>
+</html>
