@@ -11,41 +11,72 @@
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
 h1{font-size:22px;margin:0 0 4px}
 p.sub{margin:0 0 18px;color:var(--mut)}
-.grid{display:grid;grid-template-columns:320px 1fr;gap:18px}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}
 @media(max-width:860px){.grid{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}
-label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
-label:first-child{margin-top:0}
-input[type=text],select{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+@media(min-width:861px){.cv{position:sticky;top:12px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:6px 16px}
+details{border-bottom:1px solid var(--bd);padding:8px 0}
+details:last-child{border:0}
+summary{font-weight:700;cursor:pointer;padding:4px 0}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input[type=text],select{width:100%;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
 input[type=file]{width:100%;font:inherit;color:var(--fg)}
 input[type=color]{width:44px;height:32px;border:1px solid var(--bd);border-radius:6px;background:none;padding:2px}
+input[type=range]{width:100%}
 .row{display:flex;gap:10px;align-items:center}
-button{font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;border:1px solid var(--ac);background:var(--ac);color:#fff;cursor:pointer}
+.row>*{flex:1}
+.row>label{flex:none}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500}
+.chk input{width:auto;flex:none}
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--ac);background:var(--ac);color:#fff;cursor:pointer}
 button.alt{background:transparent;color:var(--ac)}
-.msg{font-size:13px;margin-top:10px;color:var(--mut)}
+.msg{font-size:13px;margin-top:8px;color:var(--mut)}
 .msg b{color:var(--fg)}
-.cv{overflow-x:auto}
-canvas{width:100%;height:auto;display:block;border:1px solid var(--bd);border-radius:8px;background:#fff}
-.hint{font-size:12px;color:var(--mut);margin-top:4px}
+.tb{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.cv{padding:14px 16px}
+canvas{width:100%;height:auto;display:block;border:1px solid var(--bd);border-radius:8px;background:#fff;cursor:grab;touch-action:pan-y}
+.hint{font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
 <main>
 <h1>Générateur de carte d’enquête</h1>
-<p class="sub">Importez un fichier Excel ou CSV : seules les colonnes de coordonnées sont utilisées, tout le reste est ignoré. Système de coordonnées : WGS 84 (EPSG:4326).</p>
+<p class="sub">Importez un fichier Excel ou CSV : seules les colonnes utiles sont lues, les données restent dans votre navigateur. Système de coordonnées : WGS 84 (EPSG:4326).</p>
 <div class="grid">
 <div class="card">
-<label for="f">1. Fichier de données (.xlsx, .xls, .csv)</label>
+<details open><summary>1. Données et coordonnées</summary>
+<label for="f">Fichier (.xlsx, .xls, .csv)</label>
 <input type="file" id="f" accept=".xlsx,.xls,.csv,.txt">
 <div class="row" style="margin-top:8px"><button class="alt" id="demo" type="button">Données d’exemple</button></div>
-<label for="lon">Colonne longitude</label><select id="lon"></select>
-<label for="lat">Colonne latitude</label><select id="lat"></select>
+<label for="fm">Format des coordonnées</label>
+<select id="fm"><option value="deg">Degrés décimaux ou DMS (auto)</option><option value="utm">UTM (WGS 84)</option></select>
+<div class="row" id="ub" hidden><div><label for="zn">Zone UTM</label><input type="text" id="zn" value="31"></div><div><label for="hm">Hémisphère</label><select id="hm"><option value="N">Nord</option><option value="S">Sud</option></select></div></div>
+<label for="lon">Colonne longitude (ou X / Est)</label><select id="lon"></select>
+<label for="lat">Colonne latitude (ou Y / Nord)</label><select id="lat"></select>
+<div class="row" style="margin-top:8px"><button class="alt" id="sw" type="button">⇄ Inverser longitude/latitude</button></div>
 <div class="msg" id="st">Aucun fichier importé.</div>
-
-<label for="ti">2. Titre de la carte</label>
+</details>
+<details open><summary>2. Fond de carte</summary>
+<div class="row"><div><label for="cy">Pays</label><select id="cy"></select></div><div><label for="lv">Niveau</label><select id="lv"><option value="ADM0">Pays</option><option value="ADM1" selected>Régions / départements</option><option value="ADM2">Préfectures / communes</option></select></div></div>
+<div class="row" style="margin-top:8px"><button id="lb" type="button">Charger le fond de carte</button></div>
+<label for="gj">… ou importer un fichier .geojson</label>
+<input type="file" id="gj" accept=".geojson,.json">
+<label class="chk"><input type="checkbox" id="nm" checked> Afficher le nom des entités</label>
+<div class="msg" id="bm">Aucun fond chargé.</div>
+</details>
+<details open><summary>3. Points</summary>
+<div class="row"><div><label for="sp">Forme</label><select id="sp"><option value="c">Cercle</option><option value="s">Carré</option><option value="t">Triangle</option><option value="d">Losange</option></select></div><div><label for="co">Couleur</label><input type="color" id="co" value="#f4a3b5"></div></div>
+<label for="ps">Taille des points</label><input type="range" id="ps" min="2" max="10" step="0.5" value="4.5">
+<label for="cb">Colorer selon la colonne</label><select id="cb"></select>
+<label for="sb">Taille proportionnelle à la colonne (numérique)</label><select id="sb"></select>
+<label for="lbl">Étiqueter les points avec</label><select id="lbl"></select>
+<label class="chk"><input type="checkbox" id="ex"> Masquer les points hors zone</label>
+</details>
+<details open><summary>4. Texte et mise en page</summary>
+<label for="ti">Titre de la carte</label>
 <input type="text" id="ti" value="Répartition géographique des producteurs enquêtés">
 <label for="au">Réalisateur</label>
 <input type="text" id="au" placeholder="Nom du réalisateur">
@@ -53,164 +84,300 @@ canvas{width:100%;height:auto;display:block;border:1px solid var(--bd);border-ra
 <input type="text" id="so" value="Données d’enquête, 2026">
 <label for="lg">Légende des points</label>
 <input type="text" id="lg" value="Producteurs enquêtés">
-<div class="row" style="margin-top:12px"><label style="margin:0">Couleur des points</label><input type="color" id="co" value="#f4a3b5"></div>
-
-<label for="gj">3. Fond de carte (optionnel, .geojson)</label>
-<input type="file" id="gj" accept=".geojson,.json">
-<div class="hint">Limites administratives du pays (régions, etc.). Le nom de chaque entité est affiché automatiquement.</div>
-<div class="row" style="margin-top:16px"><button id="dl" type="button">Télécharger la carte (PNG)</button></div>
+<div class="row"><div><label for="pf">Format</label><select id="pf"><option value="A4L">A4 paysage</option><option value="A4P">A4 portrait</option><option value="SCR">Écran 14:9</option></select></div><div><label for="rs">Résolution</label><select id="rs"><option value="1">Standard</option><option value="2">Haute (×2)</option><option value="300">Impression 300 dpi</option></select></div></div>
+</details>
+<details open><summary>5. Export</summary>
+<div class="row" style="margin-top:8px"><button id="dl" type="button">Télécharger la carte (PNG)</button></div>
 <div class="msg" id="dm"></div>
+</details>
 </div>
-<div class="card cv"><canvas id="cv" width="1400" height="900"></canvas></div>
+<div class="card cv">
+<div class="tb"><button class="alt" id="zi" type="button" aria-label="Zoom avant">＋</button><button class="alt" id="zo" type="button" aria-label="Zoom arrière">－</button><button class="alt" id="zr" type="button">Recentrer</button><span class="hint">Molette ou boutons pour zoomer, glisser pour déplacer : la vue affichée est celle qui sera exportée.</span></div>
+<canvas id="cv" width="1400" height="990"></canvas>
+</div>
 </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let rows=[],bnd=null;
+const FMT={A4L:[1400,990],A4P:[990,1400],SCR:[1400,900]};
+const CT={TGO:'Togo',BEN:'Bénin',GHA:'Ghana',BFA:'Burkina Faso',CIV:'Côte d’Ivoire',NER:'Niger',NGA:'Nigeria',MLI:'Mali',SEN:'Sénégal',CMR:'Cameroun'};
+const PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#9a6324','#469990','#bfa100','#808000','#000075'];
+let rows=[],bnd=null,bsrc='',cats=[],S={pts:[],vis:[],n:0,rg:null},V={z:1,x:0,y:0};
+Object.keys(CT).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=CT[k];$('cy').appendChild(o)});
+const rv=()=>{V={z:1,x:0,y:0}};
 
+/* ---------- coordonnées ---------- */
+const pp=v=>typeof v==='number'?v:parseFloat(String(v).trim().replace(/\s/g,'').replace(',','.'));
+function dms(s){
+  s=s.replace(/(\d),(\d)/g,'$1.$2').toUpperCase();
+  const h=s.match(/[NSEWO]/g); if(h&&h.length>1) return NaN;
+  const n=s.match(/\d+(?:\.\d+)?/g); if(!n||n.length>3) return NaN;
+  const [d,m=0,c=0]=n.map(Number); if(m>=60||c>=60) return NaN;
+  const v=d+m/60+c/3600;
+  return (/^\s*-/.test(s)||(h&&/[SWO]/.test(h[0])))?-v:v;
+}
+function cc(v){
+  if(typeof v==='number') return v;
+  const s=String(v).trim(); if(!s) return NaN;
+  return /^[+-]?\d*[.,]?\d+$/.test(s)?parseFloat(s.replace(',','.')):dms(s);
+}
+function utm(E,N,zone,south){
+  const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep=e2/(1-e2),x=E-5e5,y=south?N-1e7:N;
+  const mu=y/k0/(a*(1-e2/4-3*e2*e2/64-5*e2**3/256)),e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+  const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1**2/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+  const s=Math.sin(p1),c=Math.cos(p1),t=Math.tan(p1),n1=a/Math.sqrt(1-e2*s*s),T=t*t,C=ep*c*c,R=a*(1-e2)/Math.pow(1-e2*s*s,1.5),D=x/(n1*k0);
+  const lat=p1-(n1*t/R)*(D*D/2-(5+3*T+10*C-4*C*C-9*ep)*D**4/24+(61+90*T+298*C+45*T*T-252*ep-3*C*C)*D**6/720);
+  const lon=((zone-1)*6-180+3)*Math.PI/180+(D-(1+2*T+C)*D**3/6+(5-2*C+28*T+24*T*T+8*ep-3*C*C)*D**5/120)/c;
+  return [lon*180/Math.PI,lat*180/Math.PI];
+}
+function build(sw){
+  const A=$(sw?'lat':'lon').value,B=$(sw?'lon':'lat').value; if(!rows.length||!A||!B) return [];
+  const u=$('fm').value==='utm',z=+$('zn').value||31,so=$('hm').value==='S',o=[];
+  rows.forEach((r,i)=>{
+    let x,y;
+    if(u){const e=pp(r[A]),n=pp(r[B]); if(!(e>0&&e<1e6&&n>=0&&n<=1e7)) return; [x,y]=utm(e,n,z,so)}
+    else{x=cc(r[A]);y=cc(r[B])}
+    if(isFinite(x)&&isFinite(y)&&Math.abs(x)<=180&&Math.abs(y)<=90&&!(x===0&&y===0)) o.push({x,y,r,i});
+  });
+  return o;
+}
+
+/* ---------- fond de carte ---------- */
+function inR(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function inB(x,y){return bnd.polys.some((p,i)=>{const b=bnd.bb[i];return x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inR(x,y,p[0])&&!p.slice(1).some(h=>inR(x,y,h))})}
+function dB(x,y){let m=1e9;bnd.polys.forEach(p=>{const r=p[0];for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/l)):0,ex=a[0]+t*dx-x,ey=a[1]+t*dy-y;m=Math.min(m,ex*ex+ey*ey)}});return Math.sqrt(m)}
+const outB=q=>!inB(q.x,q.y)&&dB(q.x,q.y)>.03;
+function setBnd(j,src){
+  const feats=j.features||(j.type==='Feature'?[j]:[]),polys=[],labels=[];
+  feats.forEach(ft=>{
+    const g=ft.geometry; if(!g) return;
+    const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+    ps.forEach(p=>polys.push(p));
+    const pr=ft.properties||{};
+    const k=Object.keys(pr).find(k=>/^(name|nom|region|admin|adm\d?_?(fr|en|name)?|shapename)$/i.test(k))||Object.keys(pr).find(k=>typeof pr[k]==='string');
+    if(k&&ps.length){
+      let best=ps[0][0]; ps.forEach(p=>{if(p[0].length>best.length)best=p[0]});
+      let sx=0,sy=0; best.forEach(c=>{sx+=c[0];sy+=c[1]});
+      labels.push({t:String(pr[k]).toUpperCase(),x:sx/best.length,y:sy/best.length});
+    }
+  });
+  if(!polys.length) return false;
+  const bb=polys.map(p=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;p[0].forEach(q=>{a=Math.min(a,q[0]);c=Math.max(c,q[0]);b=Math.min(b,q[1]);d=Math.max(d,q[1])});return [a,b,c,d]});
+  bnd={polys,labels,bb,ext:[Math.min(...bb.map(b=>b[0])),Math.min(...bb.map(b=>b[1])),Math.max(...bb.map(b=>b[2])),Math.max(...bb.map(b=>b[3]))]};
+  bsrc=src; return true;
+}
+const getJ=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
+$('lb').onclick=async()=>{
+  const iso=$('cy').value,lv=$('lv').value,m=$('bm'),f=`geoBoundaries-${iso}-${lv}_simplified.geojson`,p=`releaseData/gbOpen/${iso}/${lv}/${f}`;
+  m.textContent='Chargement…';
+  const tries=[async()=>{const a=await getJ(`https://www.geoboundaries.org/api/current/gbOpen/${iso}/${lv}/`);return getJ(a.simplifiedGeometryGeoJSON||a.gjDownloadURL)},
+    ()=>getJ('https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@main/'+p),
+    ()=>getJ('https://raw.githubusercontent.com/wmgeolab/geoBoundaries/main/'+p)];
+  for(const t of tries){try{if(setBnd(await t(),'geoBoundaries')){m.textContent='Fond chargé : '+CT[iso]+' ('+lv+').';rv();recompute();return}}catch(e){}}
+  m.textContent='Chargement impossible (connexion ?). Importez plutôt un fichier .geojson.';
+};
+$('gj').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{try{if(setBnd(JSON.parse(r.result),'')) $('bm').textContent='Fond importé : '+f.name;else bnd=null}catch(err){bnd=null;$('bm').textContent='Fichier GeoJSON illisible.'}rv();recompute()};
+  r.readAsText(f);
+};
+
+/* ---------- données ---------- */
 function fillSelects(){
   const cols=rows.length?Object.keys(rows[0]):[];
-  const latRe=/(^|[^a-z])lat/i, lonRe=/(^|[^a-z])(lon|lng)|^x$/i;
-  [['lon',lonRe],['lat',latRe]].forEach(([id,re])=>{
-    const s=$(id); s.innerHTML='';
-    cols.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;s.appendChild(o)});
-    const m=cols.find(c=>re.test(c)); if(m) s.value=m;
-  });
-}
-function num(v){
-  if(typeof v==='number') return v;
-  const n=parseFloat(String(v).trim().replace(/\s/g,'').replace(',','.'));
-  return n;
-}
-function getPts(){
-  const a=$('lon').value,b=$('lat').value; if(!rows.length||!a||!b) return [];
-  const out=[];
-  rows.forEach(r=>{
-    const x=num(r[a]),y=num(r[b]);
-    if(isFinite(x)&&isFinite(y)&&Math.abs(x)<=180&&Math.abs(y)<=90&&!(x===0&&y===0)) out.push({x,y});
-  });
-  return out;
-}
-function status(){
-  const p=getPts();
-  const st=$('st'); st.textContent='';
-  if(!rows.length){st.textContent='Aucun fichier importé.';return}
-  const bt=document.createElement('b'); bt.textContent=p.length+' point(s) valide(s)';
-  st.append(bt,' sur '+rows.length+' ligne(s) ; '+(rows.length-p.length)+' ignorée(s) (coordonnées absentes ou invalides).');
+  const lonRe=/(^|[^a-z])(lon|lng)|^(x|est|easting)$/i,latRe=/(^|[^a-z])lat|^(y|nord|northing)$/i;
+  const opts=(id,t)=>{const s=$(id);s.innerHTML=t?'<option value="">'+t+'</option>':'';cols.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;s.appendChild(o)});return s};
+  [['lon',lonRe],['lat',latRe]].forEach(([id,re])=>{const s=opts(id,''),m=cols.find(c=>re.test(c));if(m)s.value=m});
+  opts('cb','— couleur unique —');opts('sb','— taille unique —');opts('lbl','— aucune —');
 }
 function load(buf){
   try{
     const wb=XLSX.read(buf,{type:'array'});
     rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
-    fillSelects(); status(); draw();
+    fillSelects();rv();recompute();
   }catch(e){$('st').textContent='Lecture impossible : fichier non reconnu.'}
 }
-$('f').onchange=e=>{const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>load(r.result); r.readAsArrayBuffer(f)};
+$('f').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(r.result);r.readAsArrayBuffer(f)};
 $('demo').onclick=()=>{
-  const d=[]; for(let i=0;i<70;i++){d.push({id:i+1,producteur:'P'+(i+1),age:20+(i*7)%40,longitude:+(0.6+Math.random()*1.0).toFixed(5),latitude:+(6.3+Math.random()*4.2).toFixed(5)})}
-  rows=d; fillSelects(); status(); draw();
+  const cu=['Maïs','Tomate','Soja','Riz'],d=[];
+  for(let i=0;i<70;i++)d.push({id:i+1,producteur:'P'+(i+1),sexe:i%3?'M':'F',culture:cu[Math.floor(Math.random()*4)],superficie:+(.5+Math.random()*5).toFixed(1),longitude:+(.7+Math.random()*.7).toFixed(5),latitude:+(6.5+Math.random()*3).toFixed(5)});
+  rows=d;fillSelects();$('cb').value='culture';$('sb').value='superficie';rv();recompute();
 };
-$('gj').onchange=e=>{
-  const f=e.target.files[0]; if(!f)return; const r=new FileReader();
-  r.onload=()=>{
-    try{
-      const j=JSON.parse(r.result), feats=j.features||(j.type==='Feature'?[j]:[]);
-      const polys=[],labels=[];
-      feats.forEach(ft=>{
-        const g=ft.geometry; if(!g)return;
-        const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
-        ps.forEach(p=>polys.push(p));
-        const props=ft.properties||{};
-        const k=Object.keys(props).find(k=>/^(name|nom|region|admin|adm\d?_?(fr|en|name)?|shapename)$/i.test(k))||Object.keys(props).find(k=>typeof props[k]==='string');
-        if(k&&ps.length){
-          let best=ps[0][0]; ps.forEach(p=>{if(p[0].length>best.length)best=p[0]});
-          let sx=0,sy=0; best.forEach(c=>{sx+=c[0];sy+=c[1]});
-          labels.push({t:String(props[k]).toUpperCase(),x:sx/best.length,y:sy/best.length});
-        }
-      });
-      bnd=polys.length?{polys,labels}:null; draw();
-    }catch(err){bnd=null;draw()}
-  };
-  r.readAsText(f);
-};
-['lon','lat','ti','au','so','lg','co'].forEach(id=>$(id).addEventListener('input',()=>{status();draw()}));
+$('sw').onclick=()=>{const a=$('lon'),b=$('lat'),t=a.value;a.value=b.value;b.value=t;recompute()};
 
-function wrap(g,t,w){const out=[];let l='';t.split(' ').forEach(wd=>{const n=l?l+' '+wd:wd;if(g.measureText(n).width>w&&l){out.push(l);l=wd}else l=n});if(l)out.push(l);return out}
-
-function draw(){
-  const c=$('cv'),g=c.getContext('2d'),W=1400,H=900;
-  g.clearRect(0,0,W,H); g.fillStyle='#fff'; g.fillRect(0,0,W,H);
-  g.strokeStyle='#000'; g.lineWidth=2; g.strokeRect(10,10,W-20,H-20);
-  const pts=getPts(), all=pts.map(p=>[p.x,p.y]);
-  if(bnd) bnd.polys.forEach(p=>p.forEach(r=>r.forEach(q=>all.push(q))));
-  g.textAlign='left'; g.fillStyle='#000';
-  if(!all.length){g.font='24px Times New Roman,serif';g.textAlign='center';g.fillText('Importez un fichier pour générer la carte',W/2,H/2);return}
-  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
-  all.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
-  const k=Math.cos((y0+y1)/2*Math.PI/180);
-  const box={x:60,y:60,w:620,h:740};
-  const dx=Math.max((x1-x0)*k,1e-3), dy=Math.max(y1-y0,1e-3);
-  const s=Math.min(box.w/dx,box.h/dy)*0.94;
-  const ox=box.x+(box.w-dx*s)/2, oy=box.y+(box.h-dy*s)/2;
-  const P=(x,y)=>[ox+(x-x0)*k*s, oy+(y1-y)*s];
-
-  if(bnd){
-    g.fillStyle='#cfcfcf'; g.strokeStyle='#333'; g.lineWidth=1.2;
-    bnd.polys.forEach(p=>{g.beginPath();p.forEach(r=>{r.forEach((q,i)=>{const [a,b]=P(q[0],q[1]);i?g.lineTo(a,b):g.moveTo(a,b)});g.closePath()});g.fill('evenodd');g.stroke()});
-    g.fillStyle='#222'; g.font='bold 14px Times New Roman,serif'; g.textAlign='center';
-    bnd.labels.forEach(l=>{const [a,b]=P(l.x,l.y);g.fillText(l.t,a,b)});
+function recompute(){
+  $('ub').hidden=$('fm').value!=='utm';
+  const p=build(false),alt=build(true),ou=new Set(),st=$('st');
+  if(p.length){
+    if(bnd) p.forEach(q=>{if(outB(q))ou.add(q)});
+    else if(p.length>=8){
+      const med=a=>a.slice().sort((m,n)=>m-n)[a.length>>1],mx=med(p.map(q=>q.x)),my=med(p.map(q=>q.y)),d=p.map(q=>Math.hypot(q.x-mx,q.y-my)),t=Math.max(1,5*med(d));
+      p.forEach((q,i)=>{if(d[i]>t)ou.add(q)});
+    }
   }
-  const col=$('co').value;
-  g.fillStyle=col; g.strokeStyle='#7a2a3a'; g.lineWidth=1;
-  pts.forEach(p=>{const [a,b]=P(p.x,p.y);g.beginPath();g.arc(a,b,4.5,0,7);g.fill();g.stroke()});
-
-  // Flèche du nord
-  g.fillStyle='#000'; g.strokeStyle='#000'; g.lineWidth=2;
-  g.beginPath();g.moveTo(75,28);g.lineTo(105,100);g.lineTo(75,85);g.closePath();g.stroke();
-  g.beginPath();g.moveTo(75,28);g.lineTo(45,100);g.lineTo(75,85);g.closePath();g.fill();
-  g.textAlign='center'; g.font='bold 16px Times New Roman,serif'; g.fillText('N',75,122);
-
-  // Échelle (km)
-  const pxKm=s/111.32, nice=[1,2,5,10,20,25,50,75,100,150,200,250,500,1000];
-  let L=nice[0]; nice.forEach(n=>{if(n*pxKm<=200)L=n});
-  const bw=L*pxKm, bx=30, by=H-52;
-  g.fillStyle='#000'; g.fillRect(bx,by,bw/2,10); g.fillStyle='#fff'; g.fillRect(bx+bw/2,by,bw/2,10);
-  g.strokeStyle='#000'; g.lineWidth=1.5; g.strokeRect(bx,by,bw,10);
-  g.fillStyle='#000'; g.font='16px Times New Roman,serif'; g.textAlign='center';
-  g.fillText('0',bx,by-6); g.fillText(String(L/2),bx+bw/2,by-6); g.fillText(L+' km',bx+bw,by-6);
-
-  // Titre
-  g.strokeStyle='#000'; g.lineWidth=2; g.strokeRect(740,50,620,110);
-  g.fillStyle='#000'; g.font='26px Times New Roman,serif'; g.textAlign='center';
-  const tl=wrap(g,$('ti').value||'Titre de la carte',580).slice(0,3);
-  tl.forEach((t,i)=>g.fillText(t,1050,105-(tl.length-1)*17+i*34));
-
-  // Légende
-  g.font='bold 18px Times New Roman,serif'; g.fillText('Légendes',1050,300);
-  g.textAlign='left'; g.font='18px Times New Roman,serif';
-  g.fillStyle=col; g.strokeStyle='#7a2a3a'; g.lineWidth=1; g.beginPath();g.arc(930,334,5,0,7);g.fill();g.stroke();
-  g.fillStyle='#000'; g.fillText($('lg').value||'Points',955,340);
-  if(bnd){g.fillStyle='#cfcfcf';g.strokeStyle='#333';g.fillRect(920,358,36,16);g.strokeRect(920,358,36,16);g.fillStyle='#000';g.fillText('Limites administratives',965,372)}
-
-  // Cartouche
-  g.strokeStyle='#000'; g.lineWidth=2; g.strokeRect(740,630,620,190);
-  g.fillStyle='#000'; g.font='22px Segoe UI,Arial,sans-serif'; g.textAlign='left';
-  g.fillText('Réalisateur : '+($('au').value||''),756,680);
-  g.fillText('Source : '+($('so').value||''),756,725);
-  g.fillText('Système de coordonnées : WGS 84 (EPSG:4326)',756,770);
+  p.forEach(q=>q.o=ou.has(q));
+  const cb=$('cb').value,sb=$('sb').value,vis=p.filter(q=>!(q.o&&$('ex').checked)),cn=new Map();
+  if(cb) vis.forEach(q=>{q.k=String(q.r[cb]).trim()||'(vide)';cn.set(q.k,(cn.get(q.k)||0)+1)});
+  cats=[...cn].sort((a,b)=>b[1]-a[1]);
+  S={pts:p,vis,n:ou.size,rg:null};
+  if(sb){const v=vis.map(q=>(q.v=pp(q.r[sb]))).filter(isFinite);if(v.length)S.rg=[Math.min(...v),Math.max(...v)]}
+  st.textContent='';
+  if(rows.length){
+    const bt=document.createElement('b');bt.textContent=p.length+' point(s) valide(s)';
+    st.append(bt,' sur '+rows.length+' ligne(s) ; '+(rows.length-p.length)+' ignorée(s).');
+    const add=t=>{const d=document.createElement('div');d.textContent=t;st.appendChild(d)};
+    if(ou.size) add('⚠ '+ou.size+(bnd?' point(s) hors du fond de carte':' point(s) très éloigné(s) des autres')+' : marqués d’une croix rouge.');
+    const pin=p.length-ou.size,ain=bnd?alt.filter(q=>inB(q.x,q.y)).length:0;
+    if(alt.length>p.length*1.5||(bnd&&ain>2*pin&&ain>=alt.length/2)) add('⚠ Longitude et latitude semblent inversées : cliquez sur « Inverser ».');
+    if($('fm').value!=='utm'&&p.length<rows.length/2){const a=$('lon').value,b=$('lat').value;if(rows.filter(r=>pp(r[a])>1e5&&pp(r[b])>1e5).length>rows.length/2)add('ℹ Ces valeurs ressemblent à de l’UTM : choisissez « UTM » dans le format.')}
+  }else st.textContent='Aucun fichier importé.';
+  draw();
 }
 
+/* ---------- dessin ---------- */
+function lay(W,H){
+  return W>H?{m:{x:30,y:30,w:700,h:H-60},t:{x:760,y:30,w:610,h:110},l:{x:760,y:160,w:610,h:H-400},i:{x:760,y:H-220,w:610,h:190}}
+    :{m:{x:30,y:160,w:930,h:760},t:{x:30,y:30,w:930,h:110},l:{x:30,y:940,w:600,h:430},i:{x:650,y:940,w:310,h:430}};
+}
+function wrap(g,t,w){const out=[];let l='';t.split(' ').forEach(wd=>{const n=l?l+' '+wd:wd;if(g.measureText(n).width>w&&l){out.push(l);l=wd}else l=n});if(l)out.push(l);return out}
+const dk=c=>{const n=parseInt(c.slice(1),16);return 'rgb('+[16,8,0].map(s=>((n>>s)&255)*.5|0)+')'};
+function shp(g,t,x,y,r){
+  g.beginPath();
+  if(t==='c')g.arc(x,y,r,0,7);
+  else if(t==='s')g.rect(x-r,y-r,2*r,2*r);
+  else if(t==='t'){g.moveTo(x,y-r*1.2);g.lineTo(x+r*1.1,y+r*.8);g.lineTo(x-r*1.1,y+r*.8);g.closePath()}
+  else{g.moveTo(x,y-r*1.3);g.lineTo(x+r*1.3,y);g.lineTo(x,y+r*1.3);g.lineTo(x-r*1.3,y);g.closePath()}
+  g.fill();g.stroke();
+}
+function cross(g,x,y){g.strokeStyle='#d00';g.lineWidth=2.2;g.beginPath();g.moveTo(x-5,y-5);g.lineTo(x+5,y+5);g.moveTo(x+5,y-5);g.lineTo(x-5,y+5);g.stroke()}
+const PV=()=>Math.min(2,Math.max(1,window.devicePixelRatio||1));
+
+function draw(c,sc){
+  c=c||$('cv');sc=sc||PV();
+  const [W,H]=FMT[$('pf').value],g=c.getContext('2d'),L=lay(W,H),m=L.m;
+  c.width=W*sc;c.height=H*sc;g.setTransform(sc,0,0,sc,0,0);
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.strokeStyle='#000';g.lineWidth=2;g.strokeRect(10,10,W-20,H-20);
+  g.textAlign='left';g.fillStyle='#000';
+  const fp=S.vis.filter(q=>!q.o),all=fp.map(q=>[q.x,q.y]);
+  if(bnd){all.push([bnd.ext[0],bnd.ext[1]],[bnd.ext[2],bnd.ext[3]])}
+  if(!all.length){g.font='24px Times New Roman,serif';g.textAlign='center';g.fillText('Importez un fichier pour générer la carte',W/2,H/2);return}
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  all.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
+  const k=Math.cos((y0+y1)/2*Math.PI/180),dx=Math.max((x1-x0)*k,1e-3),dy=Math.max(y1-y0,1e-3),s=Math.min(m.w/dx,m.h/dy)*.94,
+    ox=m.x+(m.w-dx*s)/2,oy=m.y+(m.h-dy*s)/2,cx=m.x+m.w/2,cy=m.y+m.h/2;
+  const P=(x,y)=>[cx+(ox+(x-x0)*k*s-cx)*V.z+V.x,cy+(oy+(y1-y)*s-cy)*V.z+V.y];
+
+  /* capacité de la légende */
+  const cb=$('cb').value,sb=$('sb').value,lb=$('lbl').value,sh=$('sp').value,R=+$('ps').value,col=$('co').value;
+  const fixed=(cb?1:1)+(S.rg?5:0)+(bnd?1:0)+(S.n&&!$('ex').checked?1:0),mx=Math.max(3,Math.floor((L.l.h-70)/26)-fixed);
+  const keep=cats.length>mx?mx-1:cats.length,ci=new Map(cats.slice(0,keep).map(([n],i)=>[n,i]));
+  const rad=q=>S.rg&&isFinite(q.v)?R*(.5+1.5*Math.sqrt((q.v-S.rg[0])/((S.rg[1]-S.rg[0])||1))):(sb?R*.6:R);
+
+  g.save();g.beginPath();g.rect(m.x,m.y,m.w,m.h);g.clip();
+  if(bnd){
+    g.fillStyle='#cfcfcf';g.strokeStyle='#333';g.lineWidth=1;
+    bnd.polys.forEach(p=>{g.beginPath();p.forEach(r=>{r.forEach((q,i)=>{const [a,b]=P(q[0],q[1]);i?g.lineTo(a,b):g.moveTo(a,b)});g.closePath()});g.fill('evenodd');g.stroke()});
+    if($('nm').checked){g.fillStyle='#222';g.font='bold 14px Times New Roman,serif';g.textAlign='center';bnd.labels.forEach(l=>{const [a,b]=P(l.x,l.y);g.fillText(l.t,a,b)})}
+  }
+  g.lineWidth=1;
+  S.vis.forEach(q=>{
+    const [a,b]=P(q.x,q.y); if(q.o){cross(g,a,b);return}
+    const f=cb?(ci.has(q.k)?PAL[ci.get(q.k)%PAL.length]:'#999'):col;
+    g.fillStyle=f;g.strokeStyle=dk(f);g.lineWidth=1;shp(g,sh,a,b,rad(q));
+  });
+  if(lb){g.font='12px Times New Roman,serif';g.textAlign='left';g.lineJoin='round';
+    fp.forEach(q=>{const t=String(q.r[lb]);if(!t)return;const [a,b]=P(q.x,q.y);g.strokeStyle='#fff';g.lineWidth=3;g.strokeText(t,a+rad(q)+3,b+4);g.fillStyle='#000';g.fillText(t,a+rad(q)+3,b+4)})}
+  g.restore();
+  g.strokeStyle='#000';g.lineWidth=1.5;g.strokeRect(m.x,m.y,m.w,m.h);
+
+  /* flèche du nord */
+  const nx=m.x+55,nt=m.y+20;
+  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(m.x+10,m.y+10,90,118);
+  g.fillStyle='#000';g.strokeStyle='#000';g.lineWidth=2;
+  g.beginPath();g.moveTo(nx,nt);g.lineTo(nx+30,nt+72);g.lineTo(nx,nt+57);g.closePath();g.stroke();
+  g.beginPath();g.moveTo(nx,nt);g.lineTo(nx-30,nt+72);g.lineTo(nx,nt+57);g.closePath();g.fill();
+  g.textAlign='center';g.font='bold 16px Times New Roman,serif';g.fillText('N',nx,nt+94);
+
+  /* échelle (km) */
+  const pxKm=s*V.z/111.32,nice=[.1,.2,.5,1,2,5,10,20,25,50,75,100,150,200,250,500,1000];
+  let N=nice[0];nice.forEach(n=>{if(n*pxKm<=200)N=n});
+  const bw=N*pxKm,bx=m.x+22,by=m.y+m.h-26;
+  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(bx-12,by-34,bw+80,50);
+  g.fillStyle='#000';g.fillRect(bx,by,bw/2,10);g.fillStyle='#fff';g.fillRect(bx+bw/2,by,bw/2,10);
+  g.strokeStyle='#000';g.lineWidth=1.5;g.strokeRect(bx,by,bw,10);
+  g.fillStyle='#000';g.font='16px Times New Roman,serif';g.textAlign='center';
+  g.fillText('0',bx,by-6);g.fillText(String(N/2),bx+bw/2,by-6);g.fillText(N+' km',bx+bw,by-6);
+
+  /* titre */
+  g.strokeStyle='#000';g.lineWidth=2;g.strokeRect(L.t.x,L.t.y,L.t.w,L.t.h);
+  g.fillStyle='#000';g.font='26px Times New Roman,serif';g.textAlign='center';
+  const tl=wrap(g,$('ti').value||'Titre de la carte',L.t.w-40).slice(0,3);
+  tl.forEach((t,i)=>g.fillText(t,L.t.x+L.t.w/2,L.t.y+55-(tl.length-1)*17+i*34));
+
+  /* légende */
+  const l=L.l;let y=l.y+70;
+  g.strokeStyle='#000';g.lineWidth=2;g.strokeRect(l.x,l.y,l.w,l.h);
+  g.fillStyle='#000';g.textAlign='center';g.font='bold 18px Times New Roman,serif';g.fillText('Légendes',l.x+l.w/2,l.y+34);
+  g.textAlign='left';
+  const hd=t=>{g.fillStyle='#000';g.font='italic 16px Times New Roman,serif';g.fillText(t,l.x+20,y);y+=26};
+  const row=(mk,t,h=26)=>{mk(l.x+36,y-6+(h-26)/2);g.fillStyle='#000';g.font='17px Times New Roman,serif';g.textAlign='left';
+    while(g.measureText(t).width>l.w-90&&t.length>3)t=t.slice(0,-2)+'…';g.fillText(t,l.x+62,y);y+=h};
+  const mk=(f,r)=>(a,b)=>{g.fillStyle=f;g.strokeStyle=dk(f);g.lineWidth=1;shp(g,sh,a,b,r)};
+  if(cb){
+    hd(cb);cats.slice(0,keep).forEach(([n,v],i)=>row(mk(PAL[i%PAL.length],Math.min(R,8)),n+' ('+v+')'));
+    if(cats.length>keep)row(mk('#999',Math.min(R,8)),'Autres ('+cats.slice(keep).reduce((a,b)=>a+b[1],0)+')');
+  }else row(mk(col,Math.min(R,8)),$('lg').value||'Points');
+  if(S.rg){
+    hd('Taille : '+sb);const [a,b]=S.rg,f=v=>String(+v.toFixed(2));
+    [[a,0],[(a+b)/2,.5],[b,1]].forEach(([v,t])=>{const r=R*(.5+1.5*Math.sqrt(t));row(mk('#ddd',r),f(v),Math.max(26,2*r+6))});
+  }
+  if(bnd)row((a,b)=>{g.fillStyle='#cfcfcf';g.strokeStyle='#333';g.fillRect(a-16,b-8,36,16);g.strokeRect(a-16,b-8,36,16)},'Limites administratives');
+  if(S.n&&!$('ex').checked)row((a,b)=>cross(g,a,b),'Hors zone ('+S.n+')');
+
+  /* cartouche */
+  const i=L.i;g.strokeStyle='#000';g.lineWidth=2;g.strokeRect(i.x,i.y,i.w,i.h);
+  const fs=i.w>400?22:18;g.fillStyle='#000';g.font=fs+'px Segoe UI,Arial,sans-serif';g.textAlign='left';
+  let ty=i.y+fs+28;
+  ['Réalisateur : '+($('au').value||''),'Source : '+($('so').value||'')+(bsrc?' ; fond : geoBoundaries (CC BY 4.0)':''),'Système de coordonnées : WGS 84 (EPSG:4326)'].forEach(t=>{
+    wrap(g,t,i.w-32).forEach(ln=>{g.fillText(ln,i.x+16,ty);ty+=fs+7});ty+=12;
+  });
+}
+
+/* ---------- zoom et déplacement ---------- */
+const cv=$('cv');let dr=null,rq=0;
+const sched=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;draw()})};
+const pos=e=>{const r=cv.getBoundingClientRect(),k=FMT[$('pf').value][0]/r.width;return [(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
+function zoom(f,mx,my){
+  const [W,H]=FMT[$('pf').value],m=lay(W,H).m,cx=m.x+m.w/2,cy=m.y+m.h/2,z=Math.max(1,Math.min(60,V.z*f)),r=z/V.z;
+  if(mx===undefined){mx=cx;my=cy}
+  V.x=mx-cx-(mx-cx-V.x)*r;V.y=my-cy-(my-cy-V.y)*r;V.z=z;if(z===1){V.x=0;V.y=0}
+  sched();
+}
+cv.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=pos(e);zoom(e.deltaY<0?1.25:.8,x,y)},{passive:false});
+cv.addEventListener('pointerdown',e=>{const [x,y]=pos(e),[W,H]=FMT[$('pf').value],m=lay(W,H).m;if(x>=m.x&&x<=m.x+m.w&&y>=m.y&&y<=m.y+m.h){dr=[x,y];cv.setPointerCapture(e.pointerId)}});
+cv.addEventListener('pointermove',e=>{if(!dr)return;const [x,y]=pos(e);V.x+=x-dr[0];V.y+=y-dr[1];dr=[x,y];sched()});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{dr=null}));
+$('zi').onclick=()=>zoom(1.5);$('zo').onclick=()=>zoom(1/1.5);$('zr').onclick=()=>{rv();draw()};
+
+/* ---------- événements ---------- */
+['lon','lat','fm','zn','hm','cb','sb','ex'].forEach(id=>$(id).addEventListener('input',recompute));
+['ti','au','so','lg','co','sp','ps','lbl','nm','rs'].forEach(id=>$(id).addEventListener('input',()=>draw()));
+$('pf').addEventListener('input',()=>{rv();draw()});
+
 $('dl').onclick=async()=>{
-  const m=$('dm'); m.textContent='';
-  draw();
-  const blob=await new Promise(r=>$('cv').toBlob(r,'image/png'));
-  const u=URL.createObjectURL(blob), a=document.createElement('a');
-  a.href=u; a.download='carte_enquete.png'; document.body.appendChild(a); a.click(); a.remove();
+  const m=$('dm');m.textContent='';
+  const [W,H]=FMT[$('pf').value],r=$('rs').value,sc=r==='300'?(W>H?3508:2480)/W:+r,o=document.createElement('canvas');
+  draw(o,sc);
+  const blob=await new Promise(res=>o.toBlob(res,'image/png'));
+  if(!blob){m.textContent='Export impossible : choisissez une résolution plus basse.';return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download='carte_enquete.png';document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),2000);
-  m.textContent='Carte téléchargée.';
+  m.textContent='Carte téléchargée ('+o.width+' × '+o.height+' px).';
+  draw();
 };
-draw();
+recompute();
 </script>
 </body>
 </html>
